@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คำนวณดอกเบี้ยทอง</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8B6914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ดอกเบี้ยทอง">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --gold-deep:   #8B6914;
+    --gold-mid:    #C9922B;
+    --gold-light:  #F0C060;
+    --gold-pale:   #FDF6E3;
+    --ink:         #1A1208;
+    --ink-soft:    #4A3B1A;
+    --border:      #E8D59A;
+    --red-old:     #C0392B;
+    --green-new:   #1E6B3C;
+    --white:       #FFFFFF;
+    --shadow:      0 2px 16px rgba(139,105,20,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: #F5EDD0;
+    background-image: repeating-linear-gradient(
+      0deg, transparent, transparent 39px,
+      rgba(201,146,43,0.08) 39px, rgba(201,146,43,0.08) 40px
+    );
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+    color: var(--ink);
+  }
+
+  /* Install Banner */
+  #installBanner {
+    display: none;
+    max-width: 480px;
+    margin: 0 auto 18px;
+    background: linear-gradient(135deg, #1A4A1A, #1E6B3C);
+    color: white;
+    border-radius: 12px;
+    padding: 13px 16px;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+  }
+  #installBanner.show { display: flex; }
+  #installBanner .ib-icon { font-size: 1.6rem; flex-shrink: 0; }
+  #installBanner .ib-text { flex: 1; font-size: 0.85rem; line-height: 1.4; }
+  #installBanner .ib-text strong { display: block; font-size: 0.95rem; margin-bottom: 2px; }
+  #btnInstall {
+    background: white;
+    color: #1E6B3C;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #btnDismiss {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.7);
+    font-size: 1.2rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0 2px;
+  }
+
+  /* iOS install hint */
+  #iosBanner {
+    display: none;
+    max-width: 480px;
+    margin: 0 auto 18px;
+    background: #1c3a5e;
+    color: white;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    position: relative;
+  }
+  #iosBanner.show { display: block; }
+  #iosBanner strong { display: block; font-size: 0.95rem; margin-bottom: 4px; }
+  #iosBanner .close-ios {
+    position: absolute; top: 10px; right: 12px;
+    background: none; border: none; color: rgba(255,255,255,0.7);
+    font-size: 1.1rem; cursor: pointer;
+  }
+
+  .header { text-align: center; margin-bottom: 28px; }
+  .header-icon { font-size: 2.4rem; line-height: 1; margin-bottom: 6px; }
+  .header h1 { font-size: 1.55rem; font-weight: 700; color: var(--gold-deep); letter-spacing: 0.03em; }
+  .header p { font-size: 0.82rem; color: var(--ink-soft); margin-top: 4px; }
+
+  .card {
+    background: var(--white);
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 22px 20px;
+    max-width: 480px;
+    margin: 0 auto 20px;
+  }
+  .card-title {
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--gold-mid);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 7px;
+  }
+  .card-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .field { margin-bottom: 16px; }
+  label { display: block; font-size: 0.88rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+  .hint { font-size: 0.76rem; font-weight: 400; color: #9A8060; margin-left: 4px; }
+
+  input[type="number"], input[type="date"], select {
+    width: 100%; padding: 10px 13px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-family: 'Sarabun', sans-serif; font-size: 1rem;
+    color: var(--ink); background: var(--gold-pale);
+    transition: border-color 0.15s; -webkit-appearance: none;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--gold-mid); background: #fffdf5; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .rate-box {
+    background: var(--gold-pale); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 13px 15px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .rate-box .rate-label { font-size: 0.85rem; color: var(--ink-soft); }
+  .rate-box .rate-value { font-size: 1.25rem; font-weight: 700; color: var(--gold-deep); }
+  .rate-badge {
+    background: var(--gold-mid); color: white;
+    font-size: 0.72rem; font-weight: 700; border-radius: 20px;
+    padding: 2px 9px; letter-spacing: 0.04em;
+  }
+
+  .mode-toggle {
+    display: grid; grid-template-columns: 1fr 1fr;
+    border: 1.5px solid var(--border); border-radius: 9px;
+    overflow: hidden; margin-bottom: 18px;
+  }
+  .mode-btn {
+    padding: 10px 8px; font-family: 'Sarabun', sans-serif;
+    font-size: 0.9rem; font-weight: 600; border: none; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    background: #F8F1DC; color: var(--ink-soft);
+  }
+  .mode-btn.active-new { background: var(--green-new); color: white; }
+  .mode-btn.active-old { background: var(--red-old); color: white; }
+
+  .section-new, .section-old { display: none; }
+  .section-new.show, .section-old.show { display: block; }
+
+  .result-card {
+    background: linear-gradient(135deg, var(--gold-deep) 0%, var(--gold-mid) 100%);
+    border-radius: 14px; padding: 22px 20px; max-width: 480px;
+    margin: 0 auto 20px; color: white;
+    box-shadow: 0 4px 20px rgba(139,105,20,0.3); display: none;
+  }
+  .result-card.show { display: block; }
+  .result-main { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
+  .result-label { font-size: 0.85rem; opacity: 0.85; margin-bottom: 4px; }
+  .result-amount { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1; }
+  .result-unit { font-size: 1rem; opacity: 0.8; margin-left: 4px; }
+
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .result-item { background: rgba(255,255,255,0.15); border-radius: 8px; padding: 9px 10px; text-align: center; }
+  .result-item .ri-label { font-size: 0.72rem; opacity: 0.8; margin-bottom: 3px; }
+  .result-item .ri-val { font-size: 0.98rem; font-weight: 700; }
+  .minimum-note { margin-top: 12px; font-size: 0.78rem; opacity: 0.75; text-align: center; }
+
+  .btn-calc {
+    width: 100%; max-width: 480px; display: block; margin: 0 auto; padding: 14px;
+    background: linear-gradient(135deg, var(--gold-deep), var(--gold-mid));
+    color: white; font-family: 'Sarabun', sans-serif; font-size: 1.05rem;
+    font-weight: 700; border: none; border-radius: 12px; cursor: pointer;
+    letter-spacing: 0.04em; box-shadow: 0 3px 12px rgba(139,105,20,0.3);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn-calc:active { transform: scale(0.98); box-shadow: none; }
+
+  .rate-table { font-size: 0.82rem; width: 100%; border-collapse: collapse; }
+  .rate-table th, .rate-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  .rate-table th { font-weight: 700; color: var(--gold-deep); background: var(--gold-pale); }
+  .rate-table tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<!-- Android install banner -->
+<div id="installBanner">
+  <div class="ib-icon">📲</div>
+  <div class="ib-text">
+    <strong>เพิ่มลงหน้าจอหลัก</strong>
+    ใช้งานได้เหมือนแอปจริง ไม่ต้องเปิดเบราว์เซอร์
+  </div>
+  <button id="btnInstall">ติดตั้ง</button>
+  <button id="btnDismiss">✕</button>
+</div>
+
+<!-- iOS install hint -->
+<div id="iosBanner">
+  <button class="close-ios" onclick="document.getElementById('iosBanner').classList.remove('show')">✕</button>
+  <strong>📲 เพิ่มลงหน้าจอหลัก (iPhone/iPad)</strong>
+  กด <strong>ปุ่มแชร์ (□↑)</strong> ด้านล่างหน้าจอ → เลือก <strong>"เพิ่มไปที่หน้าจอโฮม"</strong>
+</div>
+
+<div class="header">
+  <div class="header-icon">⚖️</div>
+  <h1>คำนวณดอกเบี้ยทอง</h1>
+  <p>อัตราใหม่ เริ่มใช้ มิถุนายน · ค้างดอก คิด 2% ถึง พฤษภาคม</p>
+</div>
+
+<div style="max-width:480px;margin:0 auto 20px;">
+  <div class="mode-toggle">
+    <button class="mode-btn active-new" id="btnNew" onclick="setMode('new')">💛 ดอกเดือนนี้ (มิ.ย. ใหม่)</button>
+    <button class="mode-btn" id="btnOld" onclick="setMode('old')">🔴 ค้างดอก (ถึง พ.ค.)</button>
+  </div>
+</div>
+
+<div class="card section-new show" id="secNew">
+  <div class="card-title">⚜️ ข้อมูลตั๋วจำนำ</div>
+  <div class="field">
+    <label>น้ำหนักทอง (บาท) <span class="hint">กำหนดอัตราดอกเบี้ย</span></label>
+    <input type="number" id="weightNew" min="0" step="0.1" placeholder="เช่น 3.5" oninput="updateRateDisplay()">
+  </div>
+  <div class="field" id="rateDisplayBox" style="display:none">
+    <div class="rate-box">
+      <div>
+        <div class="rate-label">อัตราดอกเบี้ย</div>
+        <div class="rate-value" id="rateDisplay">—</div>
+      </div>
+      <div class="rate-badge" id="rateBadge">—</div>
+    </div>
+  </div>
+  <div class="field">
+    <label>เงินต้น (บาท)</label>
+    <input type="number" id="principalNew" min="0" placeholder="เช่น 15000">
+  </div>
+  <div class="row2">
+    <div class="field">
+      <label>วันที่รับจำนำ</label>
+      <input type="date" id="dateStart">
+    </div>
+    <div class="field">
+      <label>วันที่คำนวณ</label>
+      <input type="date" id="dateEnd">
+    </div>
+  </div>
+</div>
+
+<div class="card section-old" id="secOld">
+  <div class="card-title">🔴 ค้างดอก – คิด 2% ต่อเดือน</div>
+  <div class="field">
+    <label>น้ำหนักทอง (บาท)</label>
+    <input type="number" id="weightOld" min="0" step="0.1" placeholder="เช่น 3.5">
+  </div>
+  <div class="field">
+    <label>เงินต้น (บาท)</label>
+    <input type="number" id="principalOld" min="0" placeholder="เช่น 15000">
+  </div>
+  <div class="row2">
+    <div class="field">
+      <label>วันที่รับจำนำ</label>
+      <input type="date" id="oldDateStart">
+    </div>
+    <div class="field">
+      <label>คิดถึง (สิ้น พ.ค.)</label>
+      <input type="date" id="oldDateEnd" value="2025-05-31">
+    </div>
+  </div>
+</div>
+
+<button class="btn-calc" onclick="calculate()">คำนวณดอกเบี้ย</button>
+
+<div class="result-card" id="resultCard">
+  <div class="result-main">
+    <div>
+      <div class="result-label">ดอกเบี้ยที่ต้องชำระ</div>
+      <div>
+        <span class="result-amount" id="resInterest">—</span>
+        <span class="result-unit">บาท</span>
+      </div>
+    </div>
+    <div id="resMinBadge" style="display:none;background:rgba(255,255,255,0.25);border-radius:8px;padding:6px 10px;font-size:0.8rem;font-weight:700;">ขั้นต่ำ 40 ฿</div>
+  </div>
+  <div class="result-grid">
+    <div class="result-item"><div class="ri-label">เงินต้น</div><div class="ri-val" id="resPrincipal">—</div></div>
+    <div class="result-item"><div class="ri-label">อัตรา / เดือน</div><div class="ri-val" id="resRate">—</div></div>
+    <div class="result-item"><div class="ri-label">ระยะเวลา</div><div class="ri-val" id="resDays">—</div></div>
+  </div>
+  <div class="result-grid" style="margin-top:10px;">
+    <div class="result-item"><div class="ri-label">ตัวคูณ</div><div class="ri-val" id="resMultiplier">—</div></div>
+    <div class="result-item"><div class="ri-label">จำนวนเดือน</div><div class="ri-val" id="resMonths">—</div></div>
+    <div class="result-item"><div class="ri-label">ก่อนขั้นต่ำ</div><div class="ri-val" id="resRaw">—</div></div>
+  </div>
+  <div class="minimum-note" id="minNote"></div>
+</div>
+
+<div class="card" style="max-width:480px;margin:20px auto 0;">
+  <div class="card-title">📋 ตารางอัตราดอกเบี้ย</div>
+  <table class="rate-table">
+    <tr><th>น้ำหนัก</th><th>อัตรา/เดือน</th></tr>
+    <tr><td>ต่ำกว่า 2 บาท</td><td>1.25%</td></tr>
+    <tr><td>2 – 4 บาท</td><td>1.00%</td></tr>
+    <tr><td>5 บาทขึ้นไป</td><td>0.75%</td></tr>
+  </table>
+  <div style="margin-top:12px;">
+    <table class="rate-table">
+      <tr><th>วันที่ผ่านไป</th><th>ตัวคูณ</th></tr>
+      <tr><td>0 – 6 วัน</td><td>× 0.25 (1/4 เดือน)</td></tr>
+      <tr><td>7 – 14 วัน</td><td>× 0.50 (1/2 เดือน)</td></tr>
+      <tr><td>15 – 22 วัน</td><td>× 0.75 (3/4 เดือน)</td></tr>
+      <tr><td>23 วันขึ้นไป</td><td>× 1.00 (1 เดือน)</td></tr>
+    </table>
+  </div>
+  <div style="margin-top:10px;font-size:0.8rem;color:var(--ink-soft);text-align:center;">
+    ขั้นต่ำ 40 บาท · ค้างดอก (ถึง พ.ค.) คิด 2% / เดือน
+  </div>
+</div>
+
+<script>
+  // ── PWA Install ──────────────────────────────────────────
+  let deferredPrompt = null;
+
+  // Android: capture beforeinstallprompt
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!localStorage.getItem('installDismissed')) {
+      document.getElementById('installBanner').classList.add('show');
+    }
+  });
+
+  document.getElementById('btnInstall').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installBanner').classList.remove('show');
+  });
+
+  document.getElementById('btnDismiss').addEventListener('click', () => {
+    document.getElementById('installBanner').classList.remove('show');
+    localStorage.setItem('installDismissed', '1');
+  });
+
+  // iOS: show manual hint (Safari on iOS doesn't support beforeinstallprompt)
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isInStandalone = window.navigator.standalone === true;
+  if (isIOS && !isInStandalone && !localStorage.getItem('iosDismissed')) {
+    document.getElementById('iosBanner').classList.add('show');
+  }
+  document.querySelector('.close-ios').addEventListener('click', () => {
+    localStorage.setItem('iosDismissed', '1');
+  });
+
+  // ── Service Worker ────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // ── App Logic ─────────────────────────────────────────────
+  let mode = 'new';
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('secNew').classList.toggle('show', m === 'new');
+    document.getElementById('secOld').classList.toggle('show', m === 'old');
+    document.getElementById('btnNew').className = 'mode-btn' + (m === 'new' ? ' active-new' : '');
+    document.getElementById('btnOld').className = 'mode-btn' + (m === 'old' ? ' active-old' : '');
+    document.getElementById('resultCard').classList.remove('show');
+  }
+
+  function getRate(weight) {
+    if (weight < 2) return 1.25;
+    if (weight <= 4) return 1.00;
+    return 0.75;
+  }
+
+  function getDayMultiplier(days) {
+    if (days <= 6)  return { mult: 0.25, label: '¼ เดือน' };
+    if (days <= 14) return { mult: 0.50, label: '½ เดือน' };
+    if (days <= 22) return { mult: 0.75, label: '¾ เดือน' };
+    return { mult: 1.00, label: '1 เดือน' };
+  }
+
+  function daysBetween(d1, d2) {
+    return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+  }
+
+  function monthsAndDays(d1, d2) {
+    let months = (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
+    let dayAfter = new Date(d1.getFullYear(), d1.getMonth() + months, d1.getDate());
+    let extraDays = Math.round((d2 - dayAfter) / (1000 * 60 * 60 * 24));
+    return { months, extraDays };
+  }
+
+  function updateRateDisplay() {
+    const w = parseFloat(document.getElementById('weightNew').value);
+    const box = document.getElementById('rateDisplayBox');
+    if (!isNaN(w) && w > 0) {
+      const r = getRate(w);
+      document.getElementById('rateDisplay').textContent = r.toFixed(2) + '%';
+      let badge = w < 2 ? 'ต่ำกว่า 2 บาท' : w <= 4 ? '2–4 บาท' : '5+ บาท';
+      document.getElementById('rateBadge').textContent = badge;
+      box.style.display = 'block';
+    } else {
+      box.style.display = 'none';
+    }
+  }
+
+  function fmt(n) { return n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function calculate() {
+    if (mode === 'new') calcNew();
+    else calcOld();
+  }
+
+  function calcNew() {
+    const weight    = parseFloat(document.getElementById('weightNew').value);
+    const principal = parseFloat(document.getElementById('principalNew').value);
+    const ds        = document.getElementById('dateStart').value;
+    const de        = document.getElementById('dateEnd').value;
+    if (!weight || !principal || !ds || !de) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
+    const d1 = new Date(ds), d2 = new Date(de);
+    const days = daysBetween(d1, d2);
+    if (days < 0) { alert('วันที่คำนวณต้องมากกว่าวันรับจำนำ'); return; }
+    const { months, extraDays } = monthsAndDays(d1, d2);
+    const { mult, label } = getDayMultiplier(extraDays);
+    const rate = getRate(weight);
+    const rawInterest = principal * (rate / 100) * (months + mult);
+    const interest = Math.max(rawInterest, 40);
+    showResult({ principal, rate, days, months, extraDays, mult, label, rawInterest, interest, isMin: rawInterest < 40, mode: 'new' });
+  }
+
+  function calcOld() {
+    const weight    = parseFloat(document.getElementById('weightOld').value);
+    const principal = parseFloat(document.getElementById('principalOld').value);
+    const ds        = document.getElementById('oldDateStart').value;
+    const de        = document.getElementById('oldDateEnd').value;
+    if (!weight || !principal || !ds || !de) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
+    const d1 = new Date(ds), d2 = new Date(de);
+    const days = daysBetween(d1, d2);
+    if (days < 0) { alert('วันที่ไม่ถูกต้อง'); return; }
+    const { months, extraDays } = monthsAndDays(d1, d2);
+    const { mult, label } = getDayMultiplier(extraDays);
+    const rawInterest = principal * (2.0 / 100) * (months + mult);
+    const interest = Math.max(rawInterest, 40);
+    showResult({ principal, rate: 2.0, days, months, extraDays, mult, label, rawInterest, interest, isMin: rawInterest < 40, mode: 'old' });
+  }
+
+  function showResult({ principal, rate, days, months, extraDays, mult, label, rawInterest, interest, isMin, mode }) {
+    document.getElementById('resInterest').textContent   = fmt(interest);
+    document.getElementById('resPrincipal').textContent  = fmt(principal);
+    document.getElementById('resRate').textContent       = rate.toFixed(2) + '%';
+    document.getElementById('resDays').textContent       = days + ' วัน';
+    document.getElementById('resMultiplier').textContent = '×' + mult + ' (' + label + ')';
+    document.getElementById('resMonths').textContent     = months + ' เดือน + ' + extraDays + ' วัน';
+    document.getElementById('resRaw').textContent        = fmt(rawInterest);
+    document.getElementById('resMinBadge').style.display = isMin ? 'block' : 'none';
+    const note = document.getElementById('minNote');
+    note.textContent = isMin
+      ? '* คิดตามขั้นต่ำ 40 บาท (คำนวณได้ ' + fmt(rawInterest) + ' บาท)'
+      : (mode === 'old' ? '* อัตราค้างดอก 2% / เดือน (ถึง พ.ค.)' : '');
+    document.getElementById('resultCard').classList.add('show');
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  document.getElementById('dateEnd').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
